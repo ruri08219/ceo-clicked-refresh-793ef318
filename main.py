@@ -27,11 +27,31 @@ def check_form(text):
     if not sep or not reason.endswith(")"):
         sys.exit("alert needs a parenthetical reason at the end")
     words = headline.split()
-    if len(words) != 3 or any(not word.strip(".,;:!?") for word in words):
+    if len(words) != 3:
         sys.exit("headline must be exactly three words")
+    for word in words:
+        # A headline word must be a real word: letters only, at least
+        # two of them. This rejects punctuation-only tokens, digits,
+        # and mixed tokens like "CEO2" or "!!!" that a looser strip
+        # check would let through.
+        if len(word) < 2 or not word.isalpha():
+            sys.exit("headline words must be alphabetic words of 2+ letters")
     inner = reason[:-1]
     if not inner.strip() or "(" in inner or ")" in inner:
         sys.exit("parenthetical reason must be one non-empty aside")
+    # Reject newline-equivalents and control characters that would
+    # break the single-line form on some renderers even without \n.
+    if any(ch in inner for ch in "\t\v\f\x1c\x1d\x1e\x1f\u2028\u2029"):
+        sys.exit("parenthetical reason must not contain line-break characters")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in inner):
+        sys.exit("parenthetical reason must not contain control characters")
+    inner_words = inner.split()
+    if not 3 <= len(inner_words) <= 8:
+        sys.exit("parenthetical reason must be 3 to 8 words")
+    if any(not word.isalpha() or not word.islower() for word in inner_words):
+        sys.exit("parenthetical reason must be lowercase alphabetic words")
+    if len(inner) > 60:
+        sys.exit("parenthetical reason is too long")
 
 
 def main():
