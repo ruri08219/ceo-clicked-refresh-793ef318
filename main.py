@@ -18,11 +18,24 @@ def write_alert(text):
     os.replace(tmp_path, OUTPUT_PATH)
 
 
+def check_form(text):
+    if "\n" in text or "\r" in text:
+        sys.exit("alert must be a single line")
+    headline, sep, reason = text.partition(" (")
+    if not sep or not reason.endswith(")"):
+        sys.exit("alert needs a parenthetical reason at the end")
+    if len(headline.split()) != 3:
+        sys.exit("headline must be exactly three words")
+    if not reason[:-1].strip():
+        sys.exit("parenthetical reason is empty")
+
+
 def main():
     if not ALERT.strip():
         sys.exit("alert is empty")
     if len(ALERT) > MAX_CHARS:
         sys.exit("alert is longer than 140 characters")
+    check_form(ALERT)
     write_alert(ALERT)
 
 
